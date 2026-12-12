@@ -863,7 +863,7 @@ class SlackImporter(ZulipTestCase):
         timestamp = int(timezone_now().timestamp())
         mock_get_data_file.return_value = user_data
 
-        with self.assertLogs(level="INFO"):
+        with self.assertLogs(level="INFO") as info_logs:
             (
                 zerver_userprofile,
                 avatar_list,
@@ -873,6 +873,10 @@ class SlackImporter(ZulipTestCase):
             ) = users_to_zerver_userprofile(
                 slack_data_dir, user_data, 1, timestamp, "testdomain.com"
             )
+        self.assertEqual(
+            info_logs.output[1],
+            f"INFO:root:U08RGD1RD -> {test_slack_user_id_to_zulip_user_id['U08RGD1RD']}",
+        )
 
         # Test custom profile fields
         self.assertEqual(customprofilefield[0]["field_type"], 1)

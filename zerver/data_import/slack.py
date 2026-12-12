@@ -290,7 +290,7 @@ def users_to_zerver_userprofile(
         email = get_user_email(user, domain_name)
         if email.lower() in found_emails:
             slack_user_id_to_zulip_user_id[slack_user_id] = found_emails[email.lower()]
-            logging.info("%s: %s MERGED", slack_user_id, email)
+            logging.info("%s: MERGED", slack_user_id)
             continue
         found_emails[email.lower()] = user_id
 
@@ -358,7 +358,7 @@ def users_to_zerver_userprofile(
         if not user.get("is_primary_owner", False):
             user_id_count += 1
 
-        logging.info("%s: %s -> %s", slack_user_id, user["name"], userprofile_dict["email"])
+        logging.info("%s -> %s", slack_user_id, user_id)
 
     validate_user_emails_for_import(list(found_emails))
     process_customprofilefields(zerver_customprofilefield, zerver_customprofilefield_values)
@@ -488,12 +488,12 @@ def build_avatar_url(slack_user_id: str, user: ZerverFieldsT) -> tuple[str, str 
         content_type = guess_type(avatar_url)[0]
         if content_type not in THUMBNAIL_ACCEPT_IMAGE_TYPES:
             logging.info(
-                "Unsupported avatar type (%s) for user -> %s\n", content_type, user.get("name")
+                "Unsupported avatar type (%s) for user -> %s\n", content_type, slack_user_id
             )
             avatar_url = None
             avatar_source = UserProfile.DEFAULT_AVATAR_SOURCE
     else:
-        logging.info("Failed to process avatar for user -> %s\n", user.get("name"))
+        logging.info("Failed to process avatar for user -> %s\n", slack_user_id)
     return avatar_source, avatar_url
 
 
@@ -678,7 +678,7 @@ def channels_to_zerver_stream(
 
             direct_message_group_id_count += 1
             recipient_id_count += 1
-            logging.info("%s -> created", mpim["name"])
+            logging.info("%s -> created", mpim["id"])
 
     try:
         mpims = get_data_file(slack_data_dir + "/mpims.json")
