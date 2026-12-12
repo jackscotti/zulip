@@ -383,10 +383,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         embedded_link = f'<a href="{url}" title="The Rock">The Rock</a>'
         msg = Message.objects.select_related("sender").get(id=msg_id)
@@ -419,7 +416,7 @@ class PreviewTestCase(ZulipTestCase):
         ):
             FetchLinksEmbedData().consume(job)
         for output in info_logs.output:
-            self.assertTrue(output.startswith("INFO:root:Time spent on get_link_embed_data for "))
+            self.assertTrue(output.startswith("INFO:root:Time spent on get_link_embed_data: "))
         return events
 
     def consume_dropped_url_embed_data_job(self, job: UrlEmbedDataJob) -> None:
@@ -958,10 +955,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         msg = Message.objects.select_related("sender").get(id=msg_id)
         return msg
@@ -990,10 +984,7 @@ class PreviewTestCase(ZulipTestCase):
                 # Run the queue processor. This will simulate the event for original_url being
                 # processed after the message has been edited.
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
             msg = Message.objects.select_related("sender").get(id=msg_id)
             assert msg.rendered_content is not None
             # The content of the message has changed since the event for original_url has been created,
@@ -1014,10 +1005,7 @@ class PreviewTestCase(ZulipTestCase):
                     f'<a href="{edited_url}" title="The Rock">The Rock</a>',
                     msg.rendered_content,
                 )
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://edited.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         with mock_queue_publish(
             "zerver.actions.message_edit.queue_event_on_commit", wraps=wrapped_queue_event_on_commit
@@ -1053,10 +1041,7 @@ class PreviewTestCase(ZulipTestCase):
             # Run the queue processor. This will simulate the event for original_url being
             # processed after the message has been deleted.
             FetchLinksEmbedData().consume(event)
-        self.assertTrue(
-            "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-            in info_logs.output[0]
-        )
+        self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
     def test_mentions_preserved(self) -> None:
         # Updating the message with the preview content should be sure
@@ -1135,10 +1120,7 @@ class PreviewTestCase(ZulipTestCase):
         self.create_mock_response(url)
         with self.settings(TEST_SUITE=False), self.assertLogs(level="INFO") as info_logs:
             FetchLinksEmbedData().consume(event)
-        self.assertTrue(
-            "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-            in info_logs.output[0]
-        )
+        self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         # The topic wildcard mention flag must be preserved.
         self.assertEqual(
@@ -1181,10 +1163,7 @@ class PreviewTestCase(ZulipTestCase):
         self.create_mock_response(url)
         with self.settings(TEST_SUITE=False), self.assertLogs(level="INFO") as info_logs:
             FetchLinksEmbedData().consume(event)
-        self.assertTrue(
-            "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-            in info_logs.output[0]
-        )
+        self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         # The topic wildcard mention flag must be preserved.
         self.assertEqual(
@@ -1261,10 +1240,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         msg = Message.objects.select_related("sender").get(id=msg_id)
         with_preview = (
@@ -1323,10 +1299,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(INLINE_URL_EMBED_PREVIEW=True, TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         msg = Message.objects.get(id=msg_id)
         self.assertEqual(
@@ -1358,10 +1331,7 @@ class PreviewTestCase(ZulipTestCase):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
                 cached_data = cache_get(preview_url_cache_key(url))[0]
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/audio.mp3: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         self.assertIsNone(cached_data)
         msg = Message.objects.select_related("sender").get(id=msg_id)
@@ -1392,10 +1362,7 @@ class PreviewTestCase(ZulipTestCase):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
                 cached_data = cache_get(preview_url_cache_key(url))[0]
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/foo.html: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         assert cached_data is not None
         self.assertIsNotNone(cached_data.title)
@@ -1433,10 +1400,7 @@ class PreviewTestCase(ZulipTestCase):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
                 cached_data = cache_get(preview_url_cache_key(url))[0]
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/foo.html: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         assert cached_data is not None
         self.assertIsNotNone(cached_data.title)
@@ -1470,10 +1434,7 @@ class PreviewTestCase(ZulipTestCase):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
                 cached_data = cache_get(preview_url_cache_key(url))[0]
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/foo.html: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         assert cached_data is not None
         self.assertIsNotNone(cached_data.title)
@@ -1503,10 +1464,7 @@ class PreviewTestCase(ZulipTestCase):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
                 cached_data = cache_get(preview_url_cache_key(url))[0]
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         assert cached_data is not None
         msg = Message.objects.select_related("sender").get(id=msg_id)
@@ -1547,10 +1505,7 @@ class PreviewTestCase(ZulipTestCase):
         ):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
             # This did not get cached -- hence the lack of [0] on the cache_get
             cached_data = cache_get(preview_url_cache_key(url))
@@ -1584,10 +1539,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/x: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
             # FIXME: Should we really cache this, especially without cache invalidation?
             cached_data = cache_get(preview_url_cache_key(error_url))[0]
@@ -1633,10 +1585,7 @@ class PreviewTestCase(ZulipTestCase):
             ):
                 FetchLinksEmbedData().consume(event)
                 cached_data = cache_get(preview_url_cache_key(url))[0]
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         self.assertEqual(cached_data, mocked_data)
         msg.refresh_from_db()
@@ -1709,10 +1658,7 @@ class PreviewTestCase(ZulipTestCase):
                 ),
             ):
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for https://www.youtube.com/watch?v=eSJTXC7Ixgg:"
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data:" in info_logs.output[0])
 
         msg.refresh_from_db()
         expected_content = f"""<p><a href="https://www.youtube.com/watch?v=eSJTXC7Ixgg">YouTube - Clearer Code at Scale - Static Types at Zulip and Dropbox</a></p>\n<div class="youtube-video message_inline_image"><a data-id="eSJTXC7Ixgg" href="https://www.youtube.com/watch?v=eSJTXC7Ixgg"><img src="{get_camo_url("https://i.ytimg.com/vi/eSJTXC7Ixgg/mqdefault.jpg")}"></a></div>"""
@@ -1749,10 +1695,7 @@ class PreviewTestCase(ZulipTestCase):
                 ),
             ):
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for [YouTube link](https://www.youtube.com/watch?v=eSJTXC7Ixgg):"
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data:" in info_logs.output[0])
 
         msg.refresh_from_db()
         expected_content = f"""<p><a href="https://www.youtube.com/watch?v=eSJTXC7Ixgg">YouTube link</a></p>\n<div class="youtube-video message_inline_image"><a data-id="eSJTXC7Ixgg" href="https://www.youtube.com/watch?v=eSJTXC7Ixgg"><img src="{get_camo_url("https://i.ytimg.com/vi/eSJTXC7Ixgg/mqdefault.jpg")}"></a></div>"""
@@ -1793,10 +1736,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         # Check that message uses the stream's default code block language
         # even when message is re-rendered after processing of embedded links.
@@ -1825,10 +1765,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         msg = Message.objects.get(id=msg_id)
         assert msg.rendered_content is not None
@@ -1847,10 +1784,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         msg = Message.objects.get(id=msg_id)
         assert msg.rendered_content is not None
@@ -1876,10 +1810,7 @@ class PreviewTestCase(ZulipTestCase):
         with self.settings(TEST_SUITE=False):
             with self.assertLogs(level="INFO") as info_logs:
                 FetchLinksEmbedData().consume(event)
-            self.assertTrue(
-                "INFO:root:Time spent on get_link_embed_data for http://test.org/: "
-                in info_logs.output[0]
-            )
+            self.assertTrue("INFO:root:Time spent on get_link_embed_data: " in info_logs.output[0])
 
         msg = Message.objects.get(id=msg_id)
         assert msg.rendered_content is not None

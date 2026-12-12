@@ -33,7 +33,9 @@ logger = logging.getLogger(__name__)
 def fetch_link_embed_data(url: str) -> UrlEmbedData | None:
     start_time = time.time()
     link_embed_data = url_preview.get_link_embed_data(url)
-    logging.info("Time spent on get_link_embed_data for %s: %s", url, time.time() - start_time)
+    # The URL isn't logged, since links in messages can carry access
+    # keys for the documents they point to.
+    logging.info("Time spent on get_link_embed_data: %s", time.time() - start_time)
     return link_embed_data
 
 
