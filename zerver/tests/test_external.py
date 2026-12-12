@@ -188,7 +188,7 @@ class RateLimitTests(ZulipTestCase):
             )
         self.assertEqual(
             m.output,
-            ["INFO:root:Too many password reset attempts for email new@zulip.com from 127.0.0.1"],
+            ["INFO:root:Too many password reset attempts from 127.0.0.1"],
         )
 
     # Test whether submitting multiple emails is handled correctly.

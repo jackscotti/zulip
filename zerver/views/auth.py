@@ -893,7 +893,7 @@ def update_login_page_context(request: HttpRequest, context: dict[str, Any]) -> 
             username=deactivated_email
         )
     except ValidationError:
-        logging.info("Invalid email in is_deactivated param to login page: %s", deactivated_email)
+        logging.info("Invalid email in is_deactivated param to login page")
 
 
 class TwoFactorLoginView(BaseTwoFactorLoginView):

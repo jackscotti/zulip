@@ -367,6 +367,34 @@ class AuthBackendTest(ZulipTestCase):
             )
         )
 
+    def test_email_auth_backend_logging(self) -> None:
+        user_profile = self.example_user("hamlet")
+        password = "testpassword"
+        user_profile.set_password(password)
+        user_profile.save()
+        realm = get_realm("zulip")
+        request = mock.MagicMock(META={"REMOTE_ADDR": "127.0.0.1"})
+        with self.assertLogs("zulip.auth.email", level="INFO") as info_logs:
+            EmailAuthBackend().authenticate(
+                request, username=user_profile.delivery_email, password=password, realm=realm
+            )
+            EmailAuthBackend().authenticate(
+                request, username="typo@zulip.com", password=password, realm=realm
+            )
+        self.assertEqual(
+            info_logs.output,
+            [
+                (
+                    "INFO:zulip.auth.email:Authentication attempt from 127.0.0.1: "
+                    f"subdomain=zulip;user_id={user_profile.id};outcome=success;return_data=None"
+                ),
+                (
+                    "INFO:zulip.auth.email:Authentication attempt from 127.0.0.1: "
+                    "subdomain=zulip;user_id=None;outcome=failed;return_data=None"
+                ),
+            ],
+        )
+
     def test_email_auth_backend_disabled_password_auth(self) -> None:
         user_profile = self.example_user("hamlet")
         password = "testpassword"
@@ -1086,7 +1114,7 @@ class SocialAuthBase(DesktopFlowTestingLib, ZulipTestCase, ABC):
         self.assertTrue(url.startswith("http://zulip.testserver/accounts/login/subdomain/"))
 
         self.assertIn(
-            f"INFO:{self.logger_string}:Authentication attempt from 127.0.0.1: subdomain=zulip;username=hamlet@zulip.com;outcome=success",
+            f"INFO:{self.logger_string}:Authentication attempt from 127.0.0.1: subdomain=zulip;user_id={self.example_user('hamlet').id};outcome=success",
             m.output[0],
         )
 
@@ -1165,7 +1193,7 @@ class SocialAuthBase(DesktopFlowTestingLib, ZulipTestCase, ABC):
                 [
                     (
                         f"INFO:{self.logger_string}:Authentication attempt from 127.0.0.1: "
-                        f"subdomain=zulip;username={self.email};outcome=failed;return_data={{}}"
+                        f"subdomain=zulip;user_id={self.example_user('hamlet').id};outcome=failed;return_data={{}}"
                     )
                 ],
             )

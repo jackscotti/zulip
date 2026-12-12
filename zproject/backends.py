@@ -414,7 +414,6 @@ def log_auth_attempts(auth_func: AuthFuncT, *args: Any, **kwargs: Any) -> UserPr
 
     backend_instance = args[0]
     request = args[1]
-    username = kwargs["username"]
     realm = kwargs["realm"]
     return_data = kwargs["return_data"]
 
@@ -422,7 +421,7 @@ def log_auth_attempts(auth_func: AuthFuncT, *args: Any, **kwargs: Any) -> UserPr
         backend_instance.logger,
         request,
         realm,
-        username,
+        result,
         succeeded=result is not None,
         return_data=return_data,
     )
@@ -434,17 +433,19 @@ def log_auth_attempt(
     logger: logging.Logger,
     request: HttpRequest,
     realm: Realm,
-    username: str,
+    user_profile: UserProfile | None,
     succeeded: bool,
     return_data: dict[str, Any],
 ) -> None:
+    # The username as typed is never logged, since a failed attempt
+    # may have a mistyped address, or even a password, there.
     ip_addr = request.META.get("REMOTE_ADDR")
     outcome = "success" if succeeded else "failed"
     logger.info(
-        "Authentication attempt from %s: subdomain=%s;username=%s;outcome=%s;return_data=%s",
+        "Authentication attempt from %s: subdomain=%s;user_id=%s;outcome=%s;return_data=%s",
         ip_addr,
         realm.subdomain,
-        username,
+        user_profile.id if user_profile is not None else None,
         outcome,
         return_data,
     )
@@ -2867,7 +2868,7 @@ def social_auth_finish(
                 backend.logger,
                 strategy.request,
                 realm,
-                username=email_address,
+                user_profile,
                 succeeded=False,
                 return_data={},
             )
@@ -2886,7 +2887,7 @@ def social_auth_finish(
         backend.logger,
         strategy.request,
         realm,
-        username=email_address,
+        user_profile,
         succeeded=True,
         return_data={},
     )

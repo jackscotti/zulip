@@ -435,9 +435,7 @@ class ZulipPasswordResetForm(PasswordResetForm):
         realm = get_realm(get_subdomain(request))
 
         if not email_auth_enabled(realm):
-            logging.info(
-                "Password reset attempted for %s even though password auth is disabled.", email
-            )
+            logging.info("Password reset attempted even though password auth is disabled.")
             return
         if email_belongs_to_ldap(realm, email):
             # TODO: Ideally, we'd provide a user-facing error here
@@ -455,8 +453,7 @@ class ZulipPasswordResetForm(PasswordResetForm):
                 rate_limit_request_by_ip(request, domain="sends_email_by_ip")
             except RateLimitedError:
                 logging.info(
-                    "Too many password reset attempts for email %s from %s",
-                    email,
+                    "Too many password reset attempts from %s",
                     request.META["REMOTE_ADDR"],
                 )
                 # The view will handle the RateLimit exception and render an appropriate page

@@ -737,9 +737,7 @@ class PasswordResetTest(ZulipTestCase):
                 self.client_post("/accounts/password/reset/", {"email": email})
             self.assertEqual(
                 info_logs.output,
-                [
-                    "INFO:root:Too many password reset attempts for email hamlet@zulip.com from 127.0.0.1"
-                ],
+                ["INFO:root:Too many password reset attempts from 127.0.0.1"],
             )
             self.assert_length(outbox, 2)
 
@@ -825,9 +823,7 @@ class PasswordResetTest(ZulipTestCase):
             result = self.client_post("/accounts/password/reset/", {"email": email})
             self.assertEqual(
                 m.output,
-                [
-                    "INFO:root:Password reset attempted for hamlet@zulip.com even though password auth is disabled."
-                ],
+                ["INFO:root:Password reset attempted even though password auth is disabled."],
             )
 
         # check the redirect link telling you to check mail for password reset link
@@ -3937,10 +3933,12 @@ class TestLoginPage(ZulipTestCase):
         self.assert_in_response("Authentication subdomain", result)
 
     def test_login_page_is_deactivated_validation(self) -> None:
-        with patch("zerver.views.auth.logging.info") as mock_info:
+        with self.assertLogs(level="INFO") as info_logs:
             result = self.client_get("/login/?is_deactivated=invalid_email")
-            mock_info.assert_called_once()
-            self.assert_not_in_success_response(["invalid_email"], result)
+        self.assertEqual(
+            info_logs.output, ["INFO:root:Invalid email in is_deactivated param to login page"]
+        )
+        self.assert_not_in_success_response(["invalid_email"], result)
 
 
 class TestFindMyTeam(ZulipTestCase):
