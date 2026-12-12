@@ -2461,21 +2461,28 @@ class TestEmailMirrorServer(ZulipTestCase):
                         ]
                     )
                     m.assert_called_once()
-            self.assertEqual(
-                await self.handler_response(
+            with self.assertLogs("zerver.lib.email_mirror", level="INFO") as info_logs:
+                self.assertEqual(
+                    await self.handler_response(
+                        [
+                            "HELO localhost",
+                            "MAIL FROM: <test@example.com>",
+                            f"RCPT TO: <{email_address}>",
+                            "QUIT",
+                        ]
+                    ),
                     [
-                        "HELO localhost",
-                        "MAIL FROM: <test@example.com>",
-                        f"RCPT TO: <{email_address}>",
-                        "QUIT",
-                    ]
-                ),
+                        "220 testhost Zulip 1.2.3\r\n",
+                        "250 testhost\r\n",
+                        "250 OK\r\n",
+                        "550 4.7.0 Rate-limited due to too many emails on this realm.\r\n",
+                        "221 Bye\r\n",
+                    ],
+                )
+            self.assertEqual(
+                info_logs.output,
                 [
-                    "220 testhost Zulip 1.2.3\r\n",
-                    "250 testhost\r\n",
-                    "250 OK\r\n",
-                    "550 4.7.0 Rate-limited due to too many emails on this realm.\r\n",
-                    "221 Bye\r\n",
+                    "INFO:zerver.lib.email_mirror:Rejecting an email to realm: zulip via other-host:1234 - rate limited."
                 ],
             )
         with (
@@ -2644,9 +2651,12 @@ class TestEmailMirrorServer(ZulipTestCase):
                 lambda sender: get_channel_email_token(stream, creator=hamlet, sender=sender)
             )(sender)
             email_address = encode_email_address(stream.name, email_token)
-            with mock.patch(
-                "zerver.lib.email_mirror_server.queue_json_publish_rollback_unsafe"
-            ) as m:
+            with (
+                mock.patch(
+                    "zerver.lib.email_mirror_server.queue_json_publish_rollback_unsafe"
+                ) as m,
+                self.assertLogs("zerver.lib.email_mirror", level="INFO") as info_logs,
+            ):
                 self.assertEqual(
                     await self.handler_response(
                         [
@@ -2671,6 +2681,12 @@ class TestEmailMirrorServer(ZulipTestCase):
                         "354 End data with <CR><LF>.<CR><LF>\r\n",
                         "250 OK\r\n",
                         "221 Bye\r\n",
+                    ],
+                )
+                self.assertEqual(
+                    info_logs.output,
+                    [
+                        "INFO:zerver.lib.email_mirror:Received email for 1 recipient(s) via other-host:1234"
                     ],
                 )
                 message_lines = (

@@ -102,8 +102,7 @@ class ZulipMessageHandler(MessageHandler):
                 lambda a: decode_stream_email_address(a)[0].realm
             )(address)
             logger.info(
-                "Rejecting a MAIL FROM: %s to realm: %s via %s - rate limited.",
-                envelope.mail_from,
+                "Rejecting an email to realm: %s via %s - rate limited.",
                 recipient_realm.string_id,
                 str(session.peer),
             )
@@ -122,13 +121,11 @@ class ZulipMessageHandler(MessageHandler):
     def handle_message(self, message: email.message.Message) -> None:
         msg_base64 = base64.b64encode(bytes(message))
 
-        logger.info(
-            "Received email to %s, from %s via %s",
-            message["X-RcptTo"],
-            message["X-MailFrom"],
-            message["X-Peer"],
-        )
-        for address in message["X-RcptTo"].split(", "):
+        # Channel email addresses contain the token needed to post to
+        # the channel, so recipient addresses are never logged.
+        addresses = message["X-RcptTo"].split(", ")
+        logger.info("Received email for %d recipient(s) via %s", len(addresses), message["X-Peer"])
+        for address in addresses:
             if address == "postmaster":
                 send_to_postmaster(message)
             else:
