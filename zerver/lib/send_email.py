@@ -266,6 +266,14 @@ def _send_messages(connection: BaseEmailBackend, messages: list[EmailMultiAltern
     return connection.send_messages(messages)
 
 
+def format_recipients_for_logs(to_user_ids: list[int] | None, to_emails: list[str]) -> str:
+    # Email addresses are personal data, so log user IDs, or only the
+    # domain of an address that doesn't belong to a user.
+    if to_user_ids is not None:
+        return "user IDs " + ", ".join(str(user_id) for user_id in to_user_ids)
+    return ", ".join("*@" + parseaddr(email)[1].rpartition("@")[2] for email in to_emails)
+
+
 # When changing the arguments to this function, you may need to write a
 # migration to change or remove any emails in ScheduledEmail.
 def send_immediate_email(
@@ -317,10 +325,9 @@ def send_immediate_email(
     if request is not None:
         cause = f" (triggered from {request.META['REMOTE_ADDR']})"
 
+    logging_recipient = format_recipients_for_logs(to_user_ids, mail.to)
     if realm is not None:
-        logging_recipient = f"{mail.to} in {realm.string_id}"
-    else:
-        logging_recipient = f"{mail.to}"
+        logging_recipient += f" in {realm.string_id}"
 
     if remove_suppressed_destination:
         maybe_remove_from_suppression_list(mail.to)
@@ -336,14 +343,14 @@ def send_immediate_email(
         else:
             result = connection.send_messages([mail])
         if result == 0:
-            logger.error("Unknown error sending %s email to %s", template, mail.to)
+            logger.error("Unknown error sending %s email to %s", template, logging_recipient)
             connection.close()
             raise EmailNotDeliveredError
     except smtplib.SMTPResponseException as e:
         logger.exception(
             "Error sending %s email to %s with error code %s: %s",
             template,
-            mail.to,
+            logging_recipient,
             e.smtp_code,
             e.smtp_error,
             stack_info=True,
@@ -351,7 +358,9 @@ def send_immediate_email(
         connection.close()
         raise EmailNotDeliveredError from e
     except (smtplib.SMTPException, OSError) as e:
-        logger.exception("Error sending %s email to %s", template, mail.to, stack_info=True)
+        logger.exception(
+            "Error sending %s email to %s", template, logging_recipient, stack_info=True
+        )
         connection.close()
         raise EmailNotDeliveredError from e
 

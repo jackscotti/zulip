@@ -412,15 +412,15 @@ class TestSendEmail(ZulipTestCase):
 
         # We test the cases that should raise an EmailNotDeliveredError
         errors = [
-            (f"Unknown error sending password_reset email to {mail.to}", None, [0]),
-            (f"Error sending password_reset email to {mail.to}", "", [SMTPException()]),
+            ("Unknown error sending password_reset email to *@zulip.testserver", None, [0]),
+            ("Error sending password_reset email to *@zulip.testserver", "", [SMTPException()]),
             (
-                f"Error sending password_reset email to {mail.to}",
+                "Error sending password_reset email to *@zulip.testserver",
                 f"{{{address!r}: (550, b'User unknown')}}",
                 [SMTPRecipientsRefused(recipients={address: (550, b"User unknown")})],
             ),
             (
-                f"Error sending password_reset email to {mail.to} with error code 242: From field too long.",
+                "Error sending password_reset email to *@zulip.testserver with error code 242: From field too long.",
                 "(242, 'From field too long.')",
                 [SMTPDataError(242, "From field too long.")],
             ),
@@ -442,7 +442,8 @@ class TestSendEmail(ZulipTestCase):
                 self.assert_length(info_log.records, 2)
                 self.assertEqual(info_log.records[0].levelname, "INFO")
                 self.assertEqual(
-                    info_log.records[0].getMessage(), f"Sending password_reset email to {mail.to}"
+                    info_log.records[0].getMessage(),
+                    "Sending password_reset email to *@zulip.testserver",
                 )
                 self.assertEqual(info_log.records[1].levelname, "ERROR")
                 self.assertEqual(info_log.records[1].getMessage(), message)
@@ -450,6 +451,31 @@ class TestSendEmail(ZulipTestCase):
                     info_log.records[1].exc_info and str(info_log.records[1].exc_info[1]),
                     exc_message,
                 )
+
+    def test_send_email_logs_recipients(self) -> None:
+        hamlet = self.example_user("hamlet")
+        othello = self.example_user("othello")
+        with self.assertLogs(logger=logger, level="INFO") as info_log:
+            send_email(
+                "zerver/emails/password_reset",
+                to_user_ids=[hamlet.id, othello.id],
+                from_address=FromAddress.NOREPLY,
+                language="en",
+                realm=hamlet.realm,
+            )
+            send_email(
+                "zerver/emails/password_reset",
+                to_emails=["Someone <someone@example.com>"],
+                from_address=FromAddress.NOREPLY,
+                language="en",
+            )
+        self.assertEqual(
+            info_log.output,
+            [
+                f"INFO:zulip.send_email:Sending password_reset email to user IDs {hamlet.id}, {othello.id} in zulip",
+                "INFO:zulip.send_email:Sending password_reset email to *@example.com",
+            ],
+        )
 
     def test_send_email_config_error_logging(self) -> None:
         hamlet = self.example_user("hamlet")

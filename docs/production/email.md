@@ -215,7 +215,8 @@ aren't receiving emails from Zulip:
 
 - Zulip logs an entry in `/var/log/zulip/send_email.log` whenever it
   attempts to send an email. The log entry includes whether the
-  request succeeded or failed.
+  request succeeded or failed. Recipients are identified by user ID,
+  or only by domain for an address that doesn't belong to a user.
 
 - If attempting to send an email throws an exception, a traceback
   should be in `/var/log/zulip/errors.log`, along with any other
